@@ -10,12 +10,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      APK_URL: "https://tmpfiles.org/dl/wAAnSyvjiwd5/koty-toty.apk"
+      APK_URL: "https://filebin.net/kotytoty1137/koty-toty.apk.bin"
     steps:
       - uses: actions/checkout@v4
       - name: fetch and verify
         run: |
-          curl -fL "$APK_URL" -o "$RUNNER_TEMP/koty-toty.apk"
+          curl -fL -H "Accept: application/octet-stream" "$APK_URL" -o "$RUNNER_TEMP/koty-toty.apk"
           echo "23c986e1ebff99f8e6d36449e9538617b4305901da45f609746aced5938536e7  $RUNNER_TEMP/koty-toty.apk" | sha256sum -c -
           printf '{"versionCode": 2, "versionName": "1.1"}\n' > "$RUNNER_TEMP/version.json"
           ls -l "$RUNNER_TEMP"
