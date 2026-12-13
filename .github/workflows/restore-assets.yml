@@ -1,0 +1,33 @@
+name: إرجاع الخطوط وGradle wrapper
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/restore-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: تنزيل الخطوط وwrapper jar
+        run: |
+          set -e
+          mkdir -p app/src/main/res/font gradle/wrapper
+          base=https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal
+          curl -fsSL "$base/Tajawal-Regular.ttf" -o app/src/main/res/font/tajawal_regular.ttf
+          curl -fsSL "$base/Tajawal-Medium.ttf" -o app/src/main/res/font/tajawal_medium.ttf
+          curl -fsSL "$base/Tajawal-Bold.ttf" -o app/src/main/res/font/tajawal_bold.ttf
+          curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+          ls -l app/src/main/res/font gradle/wrapper
+      - name: تثبيت الملفات لو ناقصة
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/font gradle/wrapper/gradle-wrapper.jar
+          git commit -m "إضافة خطوط Tajawal وGradle wrapper jar" || echo "لا يوجد تغيير"
+          git push
