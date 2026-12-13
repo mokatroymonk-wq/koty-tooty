@@ -1,0 +1,19 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+ui-check/
+
+# مفتاح التوقيع - متتحطّش على ريبو عام
+keystore.properties
+*.jks
+*.keystore
+*.zip
+koty-toty.apk
