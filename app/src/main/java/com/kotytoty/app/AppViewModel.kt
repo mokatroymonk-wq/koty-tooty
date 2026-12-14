@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kotytoty.app.data.Dhikr
+import com.kotytoty.app.data.DhikrCategory
 import com.kotytoty.app.data.DhikrRepository
 import com.kotytoty.app.data.DhikrStore
 import com.kotytoty.app.data.DayKey
@@ -46,6 +47,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** أهداف الأذكار اللي حددها المستخدم. الافتراضي ١٠٠. */
     var targets by mutableStateOf(DhikrRepository.all.associate { it.id to store.target(it) })
+        private set
+
+    /** وقت آخر قراءة لكل قسم: معرّف القسم ← ميلي ثانية. */
+    var lastReads by mutableStateOf(store.lastReads())
         private set
 
     var hapticsEnabled by mutableStateOf(store.hapticsEnabled)
@@ -95,14 +100,40 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun add(dhikr: Dhikr, delta: Int) {
         refreshDay()
-        store.add(dhikr, day, delta)
+        val before = counts[dhikr.id] ?: 0
+        val after = store.add(dhikr, day, delta)
         counts = store.counts(day, DhikrRepository.all)
+        // أي زيادة في القسم بتسجل وقت آخر قراءة ليه.
+        if (after > before) {
+            store.markRead(dhikr.category)
+            lastReads = store.lastReads()
+        }
     }
 
     fun resetToday() {
         refreshDay()
         store.resetDay(day, DhikrRepository.all)
+        store.clearLastReads()
         counts = store.counts(day, DhikrRepository.all)
+        lastReads = store.lastReads()
+    }
+
+    // ---------- الأقسام ----------
+
+    fun sectionToday(category: DhikrCategory): Int =
+        DhikrRepository.byCategory(category).sumOf { counts[it.id] ?: 0 }
+
+    fun sectionTarget(category: DhikrCategory): Int =
+        DhikrRepository.byCategory(category).sumOf { targets[it.id] ?: it.target }
+
+    fun sectionLastRead(category: DhikrCategory): Long = lastReads[category.id] ?: 0L
+
+    /** الإجمالي التراكمي لكل قسم من بداية استخدام التطبيق. */
+    fun grandTotalsByCategory(): Map<DhikrCategory, Int> {
+        val grand = store.grandTotals(DhikrRepository.all)
+        return DhikrRepository.sections.associateWith { category ->
+            DhikrRepository.byCategory(category).sumOf { grand[it.id] ?: 0 }
+        }
     }
 
     fun targetOf(dhikr: Dhikr): Int = targets[dhikr.id] ?: dhikr.target
