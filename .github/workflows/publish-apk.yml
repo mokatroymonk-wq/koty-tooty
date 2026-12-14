@@ -10,17 +10,19 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      APK_URL: "https://filebin.net/kotytoty1137/koty-toty.apk.bin"
+      APK_URL: "https://filebin.net/kotytoty12apk/koty-toty.apk.bin"
+      SHA256: "c89d45f759fd4ab6c5d13dd9ce747f056d396455780b812831e5966c5313bc09"
     steps:
       - uses: actions/checkout@v4
       - name: fetch and verify
         run: |
           curl -fL -H "Accept: application/octet-stream" "$APK_URL" -o "$RUNNER_TEMP/koty-toty.apk"
-          echo "23c986e1ebff99f8e6d36449e9538617b4305901da45f609746aced5938536e7  $RUNNER_TEMP/koty-toty.apk" | sha256sum -c -
-          printf '{"versionCode": 2, "versionName": "1.1"}\n' > "$RUNNER_TEMP/version.json"
-          ls -l "$RUNNER_TEMP"
-      - name: attach to release v1.1
+          ls -l "$RUNNER_TEMP/koty-toty.apk"
+          echo "$SHA256  $RUNNER_TEMP/koty-toty.apk" | sha256sum -c -
+          printf '{"versionCode": 3, "versionName": "1.2"}\n' > "$RUNNER_TEMP/version.json"
+          cat "$RUNNER_TEMP/version.json"
+      - name: attach to release v1.2
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload v1.1 "$RUNNER_TEMP/koty-toty.apk" "$RUNNER_TEMP/version.json" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload v1.2 "$RUNNER_TEMP/koty-toty.apk" "$RUNNER_TEMP/version.json" --clobber --repo "$GITHUB_REPOSITORY"

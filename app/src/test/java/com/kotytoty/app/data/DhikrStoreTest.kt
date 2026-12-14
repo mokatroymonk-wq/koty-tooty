@@ -20,8 +20,8 @@ class DhikrStoreTest {
     private lateinit var store: DhikrStore
     private val day = "2026-01-15"
     private val yesterday = "2026-01-14"
-    private val salawat = DhikrRepository.all[0]
-    private val subhan = DhikrRepository.all[1]
+    private val salawat = DhikrRepository.byId("salawat")!!
+    private val subhan = DhikrRepository.byId("subhanallah")!!
 
     @Before
     fun setUp() {
@@ -77,7 +77,8 @@ class DhikrStoreTest {
         // الهدف الجديد يبقى محفوظ بعد إعادة فتح التخزين.
         val reopened = DhikrStore(ApplicationProvider.getApplicationContext<Context>())
         assertEquals(33, reopened.target(salawat))
-        assertEquals(433, store.totalTarget(DhikrRepository.all))
+        // كل الأذكار التانية فضلت على هدفها الافتراضي.
+        assertEquals(DhikrRepository.totalTarget() - salawat.target + 33, store.totalTarget(DhikrRepository.all))
     }
 
     @Test

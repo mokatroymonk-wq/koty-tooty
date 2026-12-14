@@ -49,11 +49,15 @@ class ScreenshotsTest {
         }
         composeRule.waitForIdle()
 
-        repeat(37) { viewModel.add(com.kotytoty.app.data.DhikrRepository.all[0], 1) }
-        repeat(100) { viewModel.add(com.kotytoty.app.data.DhikrRepository.all[1], 1) }
-        repeat(20) { viewModel.add(com.kotytoty.app.data.DhikrRepository.all[2], 1) }
+        repeat(37) { viewModel.add(com.kotytoty.app.data.DhikrRepository.byId("salawat")!!, 1) }
+        repeat(100) { viewModel.add(com.kotytoty.app.data.DhikrRepository.byId("subhanallah")!!, 1) }
+        repeat(20) { viewModel.add(com.kotytoty.app.data.DhikrRepository.byId("m_asbahna")!!, 1) }
         composeRule.waitForIdle()
         save("home")
+
+        composeRule.onNodeWithText("أذكار المساء").performClick()
+        composeRule.waitForIdle()
+        save("section_morning")
 
         composeRule.onNodeWithText("السلسلة").performClick()
         composeRule.waitForIdle()
@@ -70,7 +74,7 @@ class ScreenshotsTest {
         composeRule.runOnUiThread {
             composeRule.activity.setContent { KotyTotyRoot(viewModel) }
         }
-        repeat(45) { viewModel.add(com.kotytoty.app.data.DhikrRepository.all[0], 1) }
+        repeat(45) { viewModel.add(com.kotytoty.app.data.DhikrRepository.byId("salawat")!!, 1) }
         composeRule.waitForIdle()
         save("home_dark")
     }
