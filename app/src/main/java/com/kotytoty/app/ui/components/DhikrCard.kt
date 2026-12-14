@@ -115,6 +115,12 @@ fun DhikrCard(
                         color = completedContentColor()
                     )
                 }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = dhikr.source,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
