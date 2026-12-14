@@ -1,18 +1,24 @@
 package com.kotytoty.app.ui
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.kotytoty.app.AppViewModel
+import com.kotytoty.app.data.DhikrCategory
+import com.kotytoty.app.data.DhikrRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -40,46 +46,88 @@ class AppUiTest {
         viewModel = AppViewModel(ApplicationProvider.getApplicationContext())
     }
 
+    private fun openMorning() {
+        composeRule.setContent { KotyTotyRoot(viewModel) }
+        composeRule.onNodeWithText("أذكار الصباح").performClick()
+        composeRule.waitForIdle()
+    }
+
+    /** ينزل بالليستة لحد ما النص يبان. */
+    private fun scrollToSubstring(text: String) {
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText(text, substring = true))
+        composeRule.waitForIdle()
+    }
+
     @Test
-    fun homeShowsTheFiveDhikrAndTheDailyTotal() {
+    fun homeShowsTheSectionsGrid() {
         composeRule.setContent { KotyTotyRoot(viewModel) }
 
-        composeRule.onNodeWithText("اللهم صلِّ على محمد ﷺ").assertIsDisplayed()
-        composeRule.onNodeWithText("سبحان الله").assertIsDisplayed()
-        composeRule.onNodeWithText("اليوم ٠ من ٥٠٠").assertIsDisplayed()
+        composeRule.onNodeWithText("أذكار الصباح").assertIsDisplayed()
+        composeRule.onNodeWithText("أذكار المساء").assertIsDisplayed()
+        composeRule.onNodeWithText("اليوم ٠ من ${ArabicNumbers.of(DhikrRepository.totalTarget())}")
+            .assertIsDisplayed()
 
-        // آخر كارت لازم يظهر لما ننزل بالليستة.
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("أستغفر الله العظيم"))
-        composeRule.onNodeWithText("أستغفر الله العظيم").assertIsDisplayed()
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("الأذكار اليومية"))
+        composeRule.onNodeWithText("الأذكار اليومية").assertExists()
+    }
+
+    @Test
+    fun sectionShowsOnlyItsOwnDhikrWithTheSource() {
+        openMorning()
+
+        scrollToSubstring("أصبحنا وأصبح الملك لله")
+        composeRule.onNodeWithText("أصبحنا وأصبح الملك لله", substring = true).assertExists()
+        composeRule.onNodeWithText("رواه مسلم", substring = true).assertExists()
+        // ذكر من قسم تاني مش موجود هنا.
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("أمسينا وأمسى الملك لله", substring = true)
+                .fetchSemanticsNodes().size
+        )
+    }
+
+    @Test
+    fun tapAddsOneInsideTheSectionAndLongPressRemovesOne() {
+        openMorning()
+        scrollToSubstring("أصبحنا وأصبح الملك لله")
+
+        composeRule.onNodeWithText("أصبحنا وأصبح الملك لله", substring = true).performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, viewModel.sectionToday(DhikrCategory.MORNING))
+        assertTrue(viewModel.sectionLastRead(DhikrCategory.MORNING) > 0L)
+        composeRule.onNodeWithText("١ / ١").assertExists()
+
+        composeRule.onNodeWithText("أصبحنا وأصبح الملك لله", substring = true)
+            .performTouchInput { longClick() }
+        composeRule.waitForIdle()
+        assertEquals(0, viewModel.sectionToday(DhikrCategory.MORNING))
     }
 
     @Test
     fun userCanChangeTheTargetFromTheCard() {
-        composeRule.setContent { KotyTotyRoot(viewModel) }
+        openMorning()
 
-        composeRule.onAllNodesWithText("تعديل العدد")[0].performClick()
-        composeRule.onNodeWithText("٣٣").performClick()
+        val first = DhikrRepository.byCategory(DhikrCategory.MORNING).first()
+        composeRule.onAllNodesWithText("تعديل العدد")[0]
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("33")
         composeRule.onNodeWithText("احفظ").performClick()
         composeRule.waitForIdle()
 
-        assertEquals(33, viewModel.targetOf(com.kotytoty.app.data.DhikrRepository.all[0]))
-        composeRule.onNodeWithText("٠ / ٣٣").assertIsDisplayed()
-        composeRule.onNodeWithText("اليوم ٠ من ٤٣٣").assertIsDisplayed()
+        assertEquals(33, viewModel.targetOf(first))
+        composeRule.onNodeWithText("٠ / ٣٣").assertExists()
     }
 
     @Test
-    fun tapAddsOneAndLongPressRemovesOne() {
-        composeRule.setContent { KotyTotyRoot(viewModel) }
+    fun backReturnsToTheSectionsGrid() {
+        openMorning()
 
-        composeRule.onNodeWithText("سبحان الله").performClick()
+        composeRule.onNodeWithContentDescription("رجوع").performClick()
         composeRule.waitForIdle()
-        assertTrue(viewModel.counts["subhanallah"] == 1)
-        composeRule.onNodeWithText("١ / ١٠٠").assertIsDisplayed()
-        composeRule.onNodeWithText("اليوم ١ من ٥٠٠").assertIsDisplayed()
-
-        composeRule.onNodeWithText("سبحان الله").performTouchInput { longClick() }
-        composeRule.waitForIdle()
-        assertTrue(viewModel.counts["subhanallah"] == 0)
-        composeRule.onNodeWithText("اليوم ٠ من ٥٠٠").assertIsDisplayed()
+        composeRule.onNodeWithText("أذكار المساء").assertIsDisplayed()
     }
 }
