@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -128,22 +129,23 @@ fun SettingsScreen(vm: AppViewModel) {
             }
         }
 
-        item {
+        items(DhikrRepository.sections) { category ->
+            val dhikrs = DhikrRepository.byCategory(category)
             SectionCard {
                 Column(Modifier.fillMaxWidth()) {
                     Text(
-                        text = "الأعداد",
+                        text = category.emoji + "  " + category.title,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "حدّد العدد اللي تحبه لكل ذكر. تقدر تغيّره في أي وقت، وأرقامك المحفوظة مش هتتمسح.",
+                        text = "${ArabicNumbers.of(dhikrs.size)} أذكار — دوس «تعديل» عشان تغيّر عدد أي ذكر.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
-                    for (dhikr in DhikrRepository.all) {
+                    for (dhikr in dhikrs) {
                         TargetRow(
                             dhikr = dhikr,
                             target = vm.targets[dhikr.id] ?: dhikr.target,
@@ -243,7 +245,7 @@ fun SettingsScreen(vm: AppViewModel) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("تصفير أرقام النهاردة؟") },
-            text = { Text("هيتم تصفير عدّادات الخمس أذكار لليوم الحالي فقط.") },
+            text = { Text("هيتم تصفير عدّادات كل الأقسام لليوم الحالي فقط.") },
             confirmButton = {
                 TextButton(onClick = {
                     vm.resetToday()
