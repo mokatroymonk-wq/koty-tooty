@@ -11,6 +11,7 @@ import android.content.SharedPreferences
  *  t|اليوم     = مجموع اليوم
  *  g|معرف      = الإجمالي التراكمي للذكر
  *  target|معرف = العدد اللي المستخدم حدده للذكر
+ *  lr|قسم      = وقت آخر قراءة في قسم
  */
 class DhikrStore(context: Context) {
 
@@ -57,6 +58,22 @@ class DhikrStore(context: Context) {
 
     fun totalTarget(dhikrs: List<Dhikr>): Int = dhikrs.sumOf { target(it) }
 
+    /** وقت آخر زيادة في عدّاد أي ذكر في القسم (ميلي ثانية)، أو صفر لو لسه ما اتقراش. */
+    fun lastRead(category: DhikrCategory): Long = prefs.getLong(lastReadKey(category.id), 0L)
+
+    fun lastReads(): Map<String, Long> =
+        DhikrCategory.entries.associate { it.id to prefs.getLong(lastReadKey(it.id), 0L) }
+
+    fun markRead(category: DhikrCategory, at: Long = System.currentTimeMillis()) {
+        prefs.edit().putLong(lastReadKey(category.id), at).apply()
+    }
+
+    fun clearLastReads() {
+        val editor = prefs.edit()
+        for (category in DhikrCategory.entries) editor.remove(lastReadKey(category.id))
+        editor.apply()
+    }
+
     /** الأيام التي فيها تقدّم، بحثًا في آخر [lookback] يوم. */
     fun activeDays(today: String, lookback: Int = 400): Set<String> =
         DayKey.lastDays(lookback, today).filter { dayTotal(it) > 0 }.toSet()
@@ -96,6 +113,7 @@ class DhikrStore(context: Context) {
     private fun dayTotalKey(day: String) = "t|$day"
     private fun grandKey(id: String) = "g|$id"
     private fun targetKey(id: String) = "target|$id"
+    private fun lastReadKey(categoryId: String) = "lr|$categoryId"
 
     companion object {
         const val MIN_TARGET = 1
