@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kotytoty.app.AppViewModel
-import com.kotytoty.app.data.DhikrRepository
 
 @Composable
 fun StreakScreen(vm: AppViewModel) {
@@ -34,7 +33,7 @@ fun StreakScreen(vm: AppViewModel) {
     val streak = remember(today, counts) { vm.currentStreak() }
     val lastDays = remember(today) { vm.lastDays(30) }
     val filled = remember(today, counts) { vm.filledDays(30) }
-    val grandTotals = remember(counts) { vm.grandTotals() }
+    val grandTotals = remember(counts) { vm.grandTotalsByCategory() }
     val grandTotal = remember(counts) { vm.grandTotal() }
 
     LazyColumn(
@@ -123,20 +122,20 @@ fun StreakScreen(vm: AppViewModel) {
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(8.dp))
-                    for (dhikr in DhikrRepository.all) {
+                    for ((category, total) in grandTotals) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 3.dp)
                         ) {
                             Text(
-                                text = dhikr.text,
+                                text = category.emoji + "  " + category.title,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = ArabicNumbers.of(grandTotals[dhikr.id] ?: 0),
+                                text = ArabicNumbers.of(total),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Bold
